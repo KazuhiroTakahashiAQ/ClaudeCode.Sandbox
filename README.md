@@ -1,6 +1,7 @@
-# generate-rules
+# generate-rules / generate-frontend-rules
 
-バックエンドプロジェクトを解析し、Claude Code 向けのプロジェクト固有ルール（`.claude/rules/`）を自動生成する Skill。
+プロジェクトを解析し、Claude Code 向けのプロジェクト固有ルール（`.claude/rules/`）を自動生成する Skill 集。  
+バックエンド版とフロントエンド版の2つを用意。
 
 ---
 
@@ -9,11 +10,28 @@
 ```
 .claude/
 └── skills/
-    └── generate-rules/
-        └── SKILL.md   # Skill 本体
+    ├── generate-rules/              # バックエンド版
+    │   └── SKILL.md
+    └── generate-frontend-rules/     # フロントエンド版
+        └── SKILL.md
 ```
 
-生成されるファイル：
+---
+
+## 使い分け
+
+| Skill | 対象 | 主な検出対象 |
+|---|---|---|
+| `generate-rules` | バックエンド | Python / Go / Rust / Java / Ruby / PHP / Elixir など |
+| `generate-frontend-rules` | フロントエンド | React / Vue / Svelte / Angular / Next.js / Nuxt / Astro など |
+
+フルスタックなプロジェクトの場合は両方を実行する（`.claude/rules/` の同名ファイルは後から実行した方で上書きされるので注意）。
+
+---
+
+## 生成されるファイル
+
+### バックエンド版（`generate-rules`）
 
 ```
 .claude/rules/
@@ -24,62 +42,64 @@
 └── 04_testing_standards.md # テスト実行コマンド・配置ルール
 ```
 
+### フロントエンド版（`generate-frontend-rules`）
+
+```
+.claude/rules/
+├── 00_overview.md            # フレームワーク・ビルドツール
+├── 01_directory.md           # ディレクトリ構成
+├── 02_architecture.md        # ルーティング・状態管理・データフェッチ
+├── 03_component_design.md    # コンポーネント設計・スタイリング
+├── 04_coding_standards.md    # ESLint / Prettier・命名規則
+└── 05_testing_standards.md   # 単体・E2E・Storybook
+```
+
 ---
 
 ## インストール
 
 ### Claude Code
 
-`generate-rules` フォルダをプロジェクトの `.claude/skills/` 以下に配置する。
+スキルフォルダをプロジェクトの `.claude/skills/` 以下に配置する。
 
 ```bash
-# このリポジトリをクローンしてコピーする場合
-cp -r generate-rules /path/to/your-project/.claude/skills/
-```
-
-配置後の構成：
-
-```
-your-project/
-└── .claude/
-    └── skills/
-        └── generate-rules/
-            └── SKILL.md
+cp -r generate-rules           /path/to/your-project/.claude/skills/
+cp -r generate-frontend-rules  /path/to/your-project/.claude/skills/
 ```
 
 ### Claude.ai
 
-1. `generate-rules` フォルダを ZIP 圧縮する
-2. Claude.ai → 設定 → Capabilities → Skills →「Upload skill」
-3. ZIP ファイルをアップロードして有効化
+各スキルフォルダを個別に ZIP 圧縮し、Claude.ai → 設定 → Capabilities → Skills →「Upload skill」からアップロード。
 
 ---
 
 ## 使い方
 
-ルールを生成したいプロジェクトのルートで Claude Code を起動し、以下のように話しかける。
+ルールを生成したいプロジェクトのルートで Claude Code を起動し、以下のいずれかで呼び出す。
 
 ```
-/generate-rules
+/generate-rules              # バックエンド版
+/generate-frontend-rules     # フロントエンド版
 ```
 
-または自然言語でも起動できる：
+自然言語でも起動できる：
 
 ```
-rulesを生成して
-プロジェクトのルールを作って
+rulesを生成して               → generate-rules
+フロントのルールを作って       → generate-frontend-rules
 ```
 
 ---
 
-## 動作の流れ
+## 動作の流れ（両Skill共通）
 
 ```
 1. プロジェクトをスキャン
    └── 依存関係ファイル・ディレクトリ構成・コマンド定義・テスト構成を読み取る
 
 2. 不整合・欠落を確認
-   └── テスト未検出・コマンド矛盾など、判断が必要な場合はユーザーに確認
+   └── 判断が必要な場合はユーザーに確認
+       例）テストが見つからない / スタイリング手法の混在 / 状態管理ライブラリの併存
 
 3. .claude/rules/ を生成
    └── 読み取れた事実のみを記載。不明な箇所は TODO として残す
@@ -90,27 +110,9 @@ rulesを生成して
 
 ---
 
-## 生成されるルールの内容
+## 対応技術
 
-各ファイルには「このプロジェクトで読み取れた事実」だけを書く。  
-一般論や汎用アドバイスは含まれない。
-
-| ファイル | 記載内容 |
-|---|---|
-| `00_overview.md` | 言語・FW・DBなど技術スタック |
-| `01_directory.md` | ツリー形式のディレクトリ構成と各フォルダの役割 |
-| `02_architecture.md` | レイヤー構成・依存方向・禁止パターン |
-| `03_coding_standards.md` | リンター設定・命名規則 |
-| `04_testing_standards.md` | テスト実行コマンド・ファイル配置ルール |
-
-読み取れなかった項目は `<!-- TODO: 確認して記入 -->` として残る。  
-生成後にチームで確認・加筆することを想定している。
-
----
-
-## 対応言語・FW
-
-依存関係ファイルが存在すれば言語・FWを問わず動作する。
+### バックエンド
 
 | ファイル | 対応言語/FW |
 |---|---|
@@ -123,6 +125,20 @@ rulesを生成して
 | `composer.json` | PHP |
 | `mix.exs` | Elixir |
 
+### フロントエンド
+
+| 設定ファイル | 対応FW |
+|---|---|
+| `next.config.*` | Next.js |
+| `nuxt.config.*` | Nuxt |
+| `vite.config.*` | Vite ベース（React / Vue / Svelte / Solid） |
+| `astro.config.*` | Astro |
+| `remix.config.*` | Remix |
+| `svelte.config.*` | SvelteKit |
+| `angular.json` | Angular |
+
+加えて、`package.json` の dependencies から状態管理・データフェッチ・UI ライブラリ・スタイリング手法を自動判定する。
+
 ---
 
 ## 注意事項
@@ -130,3 +146,4 @@ rulesを生成して
 - 生成は既存の `.claude/rules/` を**上書き**する
 - 既存ルールを更新したい場合も同じコマンドで再実行できる
 - `<!-- TODO -->` が残っている箇所はチームで内容を確認・記入すること
+- BE/FE 両方を1つのプロジェクトで使う場合、後から実行した方が同名ファイルを上書きするため、運用ルールを決めること（例: モノレポでは `apps/api/.claude/rules/` と `apps/web/.claude/rules/` に分ける）
